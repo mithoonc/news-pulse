@@ -56,6 +56,8 @@ jobs:
 
       - name: Publish generated files
         run: |
+          git fetch origin main
+          git checkout -B main origin/main
           mkdir -p "$RUNNER_TEMP/site"
           cp -a source/client/dist/. "$RUNNER_TEMP/site/"
           rsync -a --delete --exclude='/.git/' --exclude='/.github/' "$RUNNER_TEMP/site/" "$GITHUB_WORKSPACE/"
