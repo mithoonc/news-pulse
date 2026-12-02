@@ -35,12 +35,10 @@ async function precache() {
   await Promise.all(assetUrls(html).map((u) => assets.match(u).then((hit) => hit || assets.add(u).catch(() => undefined))));
 }
 
+// The new worker waits after installing. The page shows an "update ready" prompt and sends SKIP_WAITING when
+// the reader asks for it, so a new version never swaps in underneath someone who is mid-article.
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    precache()
-      .catch(() => undefined)
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precache().catch(() => undefined));
 });
 
 self.addEventListener('activate', (event) => {
