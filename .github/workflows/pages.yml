@@ -1,0 +1,70 @@
+name: Snapshot and publish static site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-static
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: mithoonc/news-pulse-source
+          path: source
+          ssh-key: ${{ secrets.SOURCE_REPO_DEPLOY_KEY }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+
+      - name: Install source dependencies
+        working-directory: source
+        run: npm ci
+
+      - name: Snapshot feeds, quotes and videos
+        working-directory: source
+        env:
+          TWELVE_DATA_KEY: ${{ secrets.TWELVE_DATA_KEY }}
+          PULSE_SITE_URL: https://mithoonc.github.io/news-pulse/
+        run: npm run snapshot
+
+      - name: Build static site
+        working-directory: source
+        env:
+          BASE_PATH: /news-pulse/
+          VITE_DATA_MODE: static
+        run: |
+          npm run build -w client
+          cp client/dist/index.html client/dist/404.html
+
+      - name: Publish generated files
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          cp -a source/client/dist/. "$RUNNER_TEMP/site/"
+          rsync -a --delete --exclude='/.git/' --exclude='/.github/' "$RUNNER_TEMP/site/" "$GITHUB_WORKSPACE/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Generated site is unchanged."
+            exit 0
+          fi
+          git commit -m "Publish generated static site"
+          git push origin HEAD:main

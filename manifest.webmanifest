@@ -1,0 +1,25 @@
+{
+  "name": "News Pulse AI — live news, every source",
+  "short_name": "News Pulse AI",
+  "description": "Every leading news source, one live front page. Editions worldwide, markets, video.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f6f3ec",
+  "theme_color": "#f6f3ec",
+  "categories": ["news", "magazines"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Today's headlines", "url": "./headlines", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "For you", "url": "./foryou", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Markets", "url": "./markets", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
