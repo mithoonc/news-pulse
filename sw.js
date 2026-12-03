@@ -5,6 +5,9 @@
  * - Snapshot JSON (data/**): network-first with a short timeout, falling back to the last copy, so the
  *   reader always sees the freshest page the network allows and the previous snapshot when it does not.
  * - Publisher images and anything cross-origin are never cached: nothing of theirs is stored beyond the feed.
+ * - Follow alerts (opt-in, only with "Remember on this device"): the page stores the reader's follows in the
+ *   `pulse-alerts` cache; periodic background sync (installed Chromium apps) or an open tab asks this worker to
+ *   read the published search index and show one notification for new matching headlines. Nothing leaves the device.
  */
 const VERSION = 'pulse-v2';
 const SHELL = `${VERSION}-shell`;
@@ -13,6 +16,12 @@ const DATA = `${VERSION}-data`;
 const BASE = new URL('./', self.location).pathname;
 const DATA_TIMEOUT_MS = 4000;
 const DATA_MAX_ENTRIES = 120;
+const ALERTS = 'pulse-alerts';
+const ALERTS_CONFIG = `${BASE}__pulse/alerts-config`;
+const ALERTS_STATE = `${BASE}__pulse/alerts-state`;
+const ALERTS_NOTIFIED_CAP = 300;
+
+importScripts(`${BASE}alerts.js`);
 
 /** Scripts, stylesheets and fonts named by the shell's <head>: same-origin, under assets/. */
 function assetUrls(html) {
@@ -45,13 +54,72 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION) && k !== ALERTS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data === 'CHECK_ALERTS') event.waitUntil(checkAlerts().catch(() => undefined));
+});
+
+async function readJson(cache, key) {
+  const hit = await cache.match(key);
+  if (!hit) return undefined;
+  try {
+    return await hit.json();
+  } catch {
+    return undefined;
+  }
+}
+
+/** One pass: new headlines matching the reader's follows since the last check, as a single notification. */
+async function checkAlerts() {
+  const cache = await caches.open(ALERTS);
+  const config = await readJson(cache, ALERTS_CONFIG);
+  if (!config || !config.enabled || !Array.isArray(config.follows) || !config.follows.length) return;
+  if (self.Notification && Notification.permission !== 'granted') return;
+  const state = (await readJson(cache, ALERTS_STATE)) || {};
+  const since = Math.max(Date.parse(config.enabledAt) || 0, state.lastChecked || 0);
+  const res = await fetch(config.indexUrl, { cache: 'no-cache' });
+  if (!res.ok) return;
+  const index = await res.json();
+  const notified = new Set(state.notified || []);
+  const hits = self.PulseAlerts.matchRows(index.rows || [], config.follows, since, notified);
+  const now = Date.now();
+  for (const h of hits) notified.add(h.id);
+  await cache.put(ALERTS_STATE, new Response(JSON.stringify({ lastChecked: now, notified: [...notified].slice(-ALERTS_NOTIFIED_CAP) }), { headers: { 'Content-Type': 'application/json' } }));
+  if (!hits.length) return;
+  const first = hits[0];
+  const reasons = [...new Set(hits.map((h) => h.reason))];
+  const title = hits.length === 1 ? `New on ${first.reason}` : `${hits.length} new stories you follow`;
+  const body = hits.length === 1 ? `${first.title} (${first.source})` : `${first.title} (${first.source})
+Also: ${reasons.slice(0, 3).join(', ')}`;
+  await self.registration.showNotification(title, {
+    body,
+    tag: 'pulse-follows',
+    renotify: true,
+    icon: `${BASE}icons/icon-192.png`,
+    badge: `${BASE}icons/icon-192.png`,
+    data: { url: config.openUrl || BASE },
+  });
+}
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'pulse-alerts') event.waitUntil(checkAlerts().catch(() => undefined));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || BASE, self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ('focus' in c && new URL(c.url).origin === url.origin) return c.navigate(url.href).then((w) => (w || c).focus());
+      return self.clients.openWindow(url.href);
+    }),
+  );
 });
 
 const sameOrigin = (url) => url.origin === self.location.origin;
