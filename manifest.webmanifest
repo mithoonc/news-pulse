@@ -18,7 +18,7 @@
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "Today's headlines", "url": "./headlines", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Headlines", "url": "./headlines", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "For you", "url": "./foryou", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Markets", "url": "./markets", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
