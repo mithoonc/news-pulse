@@ -1,1 +1,1 @@
-{"edition":"de","section":"entertainment","generatedAt":"2026-12-16T22:07:17.062Z","clusters":[],"articles":{},"total":26,"meta":{"feeds":[{"id":"variety","name":"Variety","ok":true,"ageMs":8203,"count":10},{"id":"bbc-ent","name":"BBC","ok":true,"ageMs":7341,"count":22}]}}
+{"edition":"de","section":"entertainment","generatedAt":"2026-12-17T01:06:09.612Z","clusters":[],"articles":{},"total":15,"meta":{"feeds":[{"id":"variety","name":"Variety","ok":false,"ageMs":3379,"count":0,"skipped":"robots"},{"id":"bbc-ent","name":"BBC","ok":true,"ageMs":254529,"count":22}]}}
