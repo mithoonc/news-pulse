@@ -1,1 +1,1 @@
-{"edition":"ca","section":"france","generatedAt":"2027-01-02T10:06:55.177Z","clusters":[],"articles":{},"total":20,"meta":{"feeds":[{"id":"france24","name":"France 24","ok":true,"ageMs":3970,"count":23}]}}
+{"edition":"ca","section":"france","generatedAt":"2027-01-02T10:16:22.463Z","clusters":[],"articles":{},"total":20,"meta":{"feeds":[{"id":"france24","name":"France 24","ok":false,"ageMs":311437,"count":23,"error":"HTTP 403"}]}}
